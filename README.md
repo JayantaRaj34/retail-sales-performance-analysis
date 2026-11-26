@@ -1,13 +1,75 @@
-Retail Sales Performance Analysis
+# Retail Sales Performance Analysis (Excel)
 
-I made this project to practise the full job of a data analyst in one place, from messy data to a finished dashboard. I did it all in Excel.
+An end-to-end data analytics project in Excel: messy synthetic retail data → cleaning → analysis → dashboard → business recommendations.
 
-I didn't have real company data, so I generated a fake retail dataset of 1,000 orders covering 2024 and 2025. I built the problems in on purpose: about 20 duplicate orders, around 30 blank cells in Quantity and Region, regions typed as "north", "NORTH" and " North ", and 5 prices that were clearly typing mistakes. I wanted to practise on the kind of mess I'd see in a real job.
+> **Data note:** the dataset is **synthetic** (generated with a Python script, seeded for reproducibility). It is built to behave like retail data, but the findings describe this practice dataset, not a real company.
 
-The cleaning took longer than I expected, and it taught me the most. Removing duplicates was simple. The harder part was deciding what to do with the blanks. For blank Quantity I removed the rows, because filling in a guess would mean making up sales. For blank Region I could look up the customer's region from their other orders, so I filled it that way. I wrote down every decision and the reason in a Cleaning_Log sheet. I also flagged the 5 price outliers and left them out of the analysis instead of correcting them, since I couldn't know what the real price was.
+## Business question
 
-After cleaning, I answered seven questions using SUMIFS, COUNTIFS, AVERAGEIFS, INDEX/MATCH and IF. They covered yearly revenue and profit, the monthly trend, top and bottom products, best and worst region, top customers, average order value by payment method, and whether bigger discounts reduce profit. I added small check cells that confirm the totals add up across tables.
+Where does a retail business make and lose money across regions, categories, products, customers and discount levels, and what should it change?
 
-The dashboard has four KPI cards, a monthly trend line, a revenue-by-region bar chart and a category donut chart. There are dropdown filters for year, region and category.
+## Workbook structure
 
-The result I found most interesting was the discount one. Orders with a 20 to 30 percent discount made a slightly negative margin, and 46 of 118 of them lost money. Revenue grew a lot from 2024 to 2025, but margin dropped a little, so the business was selling more and keeping less of each sale.
+| Sheet | What it contains |
+|---|---|
+| `Raw_Data` | 1,000 deliberately messy order rows (Jan 2024 – Dec 2025). Never edited. |
+| `Cleaned_Data` | 965 cleaned rows. Text fixes, region fill and calculated columns are all formulas that read from `Raw_Data`. |
+| `Cleaning_Log` | Every problem found, live count, action taken, and the reason for the choice. Includes a row-count reconciliation. |
+| `Analysis` | Seven business questions answered with SUMIFS, COUNTIFS, AVERAGEIFS, INDEX/MATCH, RANK and IF, plus a category table and reconciliation checks. |
+| `Dashboard` | 4 KPI cards, monthly trend line chart (2024 vs 2025), revenue-by-region bar chart, category donut chart, and dropdown filters for Year, Region and Category. |
+| `Insights` | 5 findings and 3 recommendations. Each sentence is built by a formula from the Analysis sheet, so the numbers stay live. |
+| `Lookups` | Customer table, product list prices, payment-method list and the outlier-rule settings. |
+
+## Data problems injected and how each was handled
+
+| Problem | Count | Treatment |
+|---|---|---|
+| Exact duplicate orders | 20 | Removed (first occurrence kept) |
+| Blank Quantity | 15 | Rows removed (guessing would invent sales) |
+| Blank Region | 15 | Filled from the same customer's region in other rows |
+| Inconsistent text (Region, Category, Payment, Customer name, Customer ID) | many | `TRIM`, `PROPER`, and `MATCH` against an official list |
+| Unit_Price outliers (10x / 0.1x typos) | 5 | Flagged, kept for audit, **excluded from analysis** |
+
+Row reconciliation: 1,000 raw − 20 duplicates − 15 blank-Quantity rows = 965 cleaned rows; 960 after excluding the 5 flagged outliers.
+
+## Key formulas used
+
+- `Revenue = Quantity * Unit_Price * (1 - Discount_%/100)` (discount is stored as 0–30, so it is divided by 100)
+- `Profit = Revenue - Quantity * Cost_Price`
+- `SUMIFS`, `COUNTIFS`, `AVERAGEIFS` for every summary table
+- `INDEX` + `MATCH` for lookups and Top/Bottom N tables (used instead of `XLOOKUP` so the file works in any Excel version)
+- `RANK` + `COUNTIF` tie-breaker for unique ranks
+- `IF` / `IFERROR` to guard against divide-by-zero and missing matches
+- Named ranges (`cd_Revenue`, `cd_Year`, ...) so formulas read like sentences
+
+## Headline results (from this synthetic dataset)
+
+- Revenue ₹4.82M (2024) → ₹6.57M (2025), +36.3%; margin 18.4% → 16.5%.
+- Electronics = 61% of revenue but 40% of profit (11.2% margin); Clothing has the best margin (36.3%).
+- Discounts of 20–30% produced a −2.1% margin, and 46 of 118 such orders lost money.
+- North is the most profitable region; West is the least; East has the lowest margin and slowest delivery.
+- Top 10 customers = 35.2% of revenue; Q4 = 35.3% of revenue.
+
+## How to use
+
+1. Open `Retail_Sales_Performance_Analysis.xlsx` in Excel (desktop recommended).
+2. Go to `Dashboard` and use the yellow dropdowns.
+3. Compare `Raw_Data` with `Cleaned_Data` and read `Cleaning_Log` to see each decision.
+4. Change the outlier multipliers on `Lookups` and watch the flags, analysis and dashboard update.
+
+## Limitations (honest list)
+
+- Synthetic data: relationships (such as discount depth vs margin) come from how the data was generated, so they show the method, not a real-world truth.
+- Dropdown filters are formula-driven. They are not PivotTable slicers.
+- Outlier rule uses assumed catalogue list prices, not real pricing history.
+- Orders are one product per row, so "order value" equals row revenue.
+
+## Possible next steps
+
+- Add real PivotTables and slicers on top of `Cleaned_Data`.
+- Rebuild the same analysis in SQL and Python (pandas) and compare results.
+- Recreate the dashboard in Power BI.
+
+## Skills demonstrated
+
+Data cleaning · formula-driven analysis · named ranges · data validation · charting · reconciliation checks · business storytelling
